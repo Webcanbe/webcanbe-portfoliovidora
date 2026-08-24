@@ -27,8 +27,14 @@
   function cleanLinks() { const blocked = /(?:instagram|facebook|tiktok|twitter|x\.com|linkedin|youtube|behance|dribbble|framer\.com|gumroad|lemonsqueezy)/i; document.querySelectorAll("a[href]").forEach(link => { const href = link.getAttribute("href") || ""; if (blocked.test(href)) (link.closest('[data-framer-component-type="RichTextContainer"], li') || link).remove(); if (href === "#" || href === "#465907804") link.href = "/contact-us"; }); }
   function footerCredit() { const footer = document.querySelector("footer"); if (!footer || footer.querySelector("[data-vidora-credit]")) return; const wrap = document.createElement("div"); wrap.dataset.vidoraCredit = "true"; wrap.style.cssText = "max-width:720px;margin:20px auto 0;padding:0 20px;text-align:center;font:400 12px/1.55 Satoshi,Arial,sans-serif;color:#777;"; const credit = document.createElement("p"); credit.style.margin = "0"; credit.append("A "); const studio = document.createElement("a"); studio.href = WEB_CAN_BE; studio.target = "_blank"; studio.rel = "noopener noreferrer"; studio.textContent = "WebCanBe"; studio.style.color = "inherit"; credit.append(studio, " project"); const note = document.createElement("p"); note.textContent = disclosure; note.style.cssText = "margin:12px 0 0;color:#8a8a8a;font-size:11px;"; wrap.append(credit, note); footer.append(wrap); }
   function apply() { metadata(); replaceCopy(); cleanLinks(); footerCredit(); repairEditorialThumbnails(); document.querySelectorAll('input[placeholder="Jane Smith"]').forEach(el => el.placeholder = "Your name"); document.querySelectorAll('input[placeholder="jane@framer.com"]').forEach(el => el.placeholder = "you@example.com"); document.querySelectorAll('textarea[placeholder="Your message"]').forEach(el => el.placeholder = "Tell us about your partnership or media inquiry."); document.querySelectorAll("img[alt]").forEach((img,index) => img.alt = `VIDORA video and editorial image ${index + 1}`); }
-  // Run after Framer's own hydration pass so its original interactions and motion
-  // continue to own the exported component tree.
-  repairEditorialThumbnails();
-  window.addEventListener("load", () => [2500,3500].forEach(delay => setTimeout(apply, delay)), {once:true});
+  // Wait for Framer's first rendered pageview so localization and asset repair
+  // do not race its hydration pass. The load fallback covers blocked analytics.
+  let scheduled = false;
+  function scheduleApply() {
+    if (scheduled) return;
+    scheduled = true;
+    [300,1200].forEach(delay => setTimeout(apply, delay));
+  }
+  document.addEventListener("framer:pageview", scheduleApply, {once:true});
+  window.addEventListener("load", () => setTimeout(scheduleApply, 8000), {once:true});
 })();
